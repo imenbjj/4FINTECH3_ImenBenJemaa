@@ -24,6 +24,11 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 8080}
+          # Laisse au Service le temps de retirer ce Pod avant son arrêt : sans cette
+          # pause, quelques requêtes échouent pendant une mise à jour
+          lifecycle:
+            preStop:
+              sleep: {seconds: 8}
           readinessProbe:
             httpGet: {path: /healthz, port: http}
             periodSeconds: 5

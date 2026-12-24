@@ -46,6 +46,11 @@ spec:
               valueFrom: {secretKeyRef: {name: mysql-secret, key: username}}
             - name: DB_PASSWORD
               valueFrom: {secretKeyRef: {name: mysql-secret, key: password}}
+          # Laisse au Service le temps de retirer ce Pod avant son arrêt : sans cette
+          # pause, quelques requêtes échouent pendant une mise à jour
+          lifecycle:
+            preStop:
+              sleep: {seconds: 8}
           startupProbe:             # laisse jusqu'à 5 min au démarrage de la JVM
             httpGet: {path: /actuator/health/liveness, port: http}
             periodSeconds: 5

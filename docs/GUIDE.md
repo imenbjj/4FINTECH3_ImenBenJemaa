@@ -171,7 +171,8 @@ réparerait rien.
 ### Stratégies de déploiement
 
 - **RollingUpdate** (Back-End, Front-End) avec `maxUnavailable: 0` : le nouveau Pod doit être Ready avant
-  l'arrêt de l'ancien.
+  l'arrêt de l'ancien. La pause `preStop` de 8 s évite les erreurs pendant que le Service cesse d'envoyer du trafic
+  à l'ancien Pod.
 - **Recreate** (MySQL) : deux serveurs ne doivent jamais écrire en même temps sur le même volume.
 
 ### Particularité de Minikube
