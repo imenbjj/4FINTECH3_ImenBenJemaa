@@ -15,3 +15,8 @@ definition.lightweight = true
 job.definition = definition
 job.description = 'CI/CD de l\'application Gestion de Projets (Jenkinsfile du dépôt)'
 job.save()
+
+// Premier build automatique : il enregistre aussi les déclencheurs du Jenkinsfile.
+if (job.lastBuild == null) {
+    job.scheduleBuild2(0)
+}
