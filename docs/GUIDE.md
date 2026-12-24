@@ -304,6 +304,9 @@ accès root sur la VM : acceptable ici, à isoler en production.
 **Que mesure JaCoCo, que fait SonarQube ?** JaCoCo mesure les lignes exécutées par les tests. SonarQube lit ce
 rapport et y ajoute son analyse statique ; il n'exécute pas les tests.
 
+**Pourquoi avoir supprimé `@CrossOrigin("*")` ?** Il autorisait n'importe quel site à appeler l'API. Depuis que Nginx
+sert Angular et l'API sur la même origine, CORS est inutile. SonarQube le signalait (règle `S5122`).
+
 **Deux URL pour la liste des entreprises ?** `/entreprise/all` est l'URL d'origine, utilisée par Angular.
 `/entreprises` a été ajoutée comme forme REST classique ; les deux appellent le même service.
 
@@ -341,6 +344,8 @@ kubectl -n gestion-projets get hpa,pods -w
 - Les alertes sont visibles dans Prometheus, mais non envoyées : il faudrait ajouter Alertmanager.
 - L'historique Prometheus est perdu si le Pod est recréé (`emptyDir`).
 - Trivy informe sans bloquer. Ajouter `--exit-code 1` pour en faire une barrière.
+- SonarQube signale 8 vulnérabilités `java:S4684` : les contrôleurs d'origine reçoivent directement les entités JPA.
+  La correction serait d'introduire des DTO. Le Quality Gate reste vert, car il porte sur le nouveau code.
 - `ddl-auto=update` fait évoluer le schéma automatiquement ; en production, on utiliserait Flyway.
 - `backend/backend/` est une copie identique du Back-End présente dans le dépôt d'origine ; elle n'est pas utilisée.
 

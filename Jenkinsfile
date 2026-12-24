@@ -151,6 +151,7 @@ pipeline {
         always {
             // Les images restent dans le cluster / sur Docker Hub : on libère le disque
             sh 'docker image rm -f $BACKEND_IMAGE $FRONTEND_IMAGE || true'
+            sh 'docker builder prune -f --filter until=24h || true'
         }
     }
 }

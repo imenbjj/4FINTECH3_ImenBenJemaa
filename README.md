@@ -202,7 +202,7 @@ docker compose up -d --build         # http://<hôte>:4200
 
 | Couche | Technologie |
 |---|---|
-| Backend | Spring Boot 4.1.0, Spring Data JPA, Spring Web MVC |
+| Backend | Spring Boot 4.1.4, Spring Data JPA, Spring Web MVC |
 | Base de données | MySQL 8.0 |
 | ORM | Hibernate |
 | Utilitaires | Lombok |

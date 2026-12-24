@@ -11,6 +11,10 @@ RUN npm run build
 
 # --- Étape 2 : Nginx (sans root) sert les fichiers statiques ------------------
 FROM nginxinc/nginx-unprivileged:1.30-alpine
+# Correctifs de sécurité de la distribution, puis retour à l'utilisateur sans privilèges
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
 EXPOSE 8080
