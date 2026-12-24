@@ -20,7 +20,7 @@ kubectl kustomize k8s/app \
         -e "s#image: FRONTEND_IMAGE#image: ${FRONTEND_IMAGE}#" \
   | kubectl apply -f -
 
-if ! { kubectl -n "$NS" rollout status deployment/mysql    --timeout=600s \
+if ! { kubectl -n "$NS" rollout status deployment/mysql    --timeout=1200s \
     && kubectl -n "$NS" rollout status deployment/backend  --timeout=600s \
     && kubectl -n "$NS" rollout status deployment/frontend --timeout=300s; }; then
   echo "ECHEC du déploiement : diagnostic"
@@ -37,7 +37,7 @@ fi
 
 echo "== Supervision =="
 kubectl apply -k k8s/monitoring
-kubectl -n monitoring rollout status deployment/monitoring --timeout=600s
+kubectl -n monitoring rollout status deployment/monitoring --timeout=1200s
 
 kubectl -n "$NS" get pods,services,hpa
 kubectl -n monitoring get pods,services

@@ -6,6 +6,7 @@ metadata:
   name: monitoring
 spec:
   replicas: 1
+  progressDeadlineSeconds: 1200   # le premier téléchargement des images peut être long
   strategy: {type: Recreate}
   selector:
     matchLabels: {app: monitoring}

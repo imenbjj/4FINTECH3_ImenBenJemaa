@@ -3,12 +3,11 @@
 # Relancer le script ne change rien : les Secrets existants sont conservés
 # (MySQL garde le mot de passe enregistré dans son volume au premier démarrage).
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
 secret_absent() { ! kubectl -n "$1" get secret "$2" >/dev/null 2>&1; }
 
-for ns in gestion-projets monitoring; do
-  kubectl get namespace "$ns" >/dev/null 2>&1 || kubectl create namespace "$ns"
-done
+kubectl apply -f k8s/app/namespace.yaml -f k8s/monitoring/namespace.yaml
 
 if secret_absent gestion-projets mysql-secret; then
   kubectl -n gestion-projets create secret generic mysql-secret \

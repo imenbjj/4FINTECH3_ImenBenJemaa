@@ -16,6 +16,7 @@ metadata:
   labels: {app: mysql}
 spec:
   replicas: 1
+  progressDeadlineSeconds: 1200   # le premier téléchargement des images peut être long
   # Recreate : deux serveurs MySQL ne doivent jamais écrire sur le même volume
   strategy:
     type: Recreate
