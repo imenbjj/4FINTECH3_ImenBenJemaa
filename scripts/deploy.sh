@@ -11,9 +11,13 @@ DELAI=${DELAI:-600s}   # attente maximale pour le Back-End et le Front-End
 
 bash scripts/create-secrets.sh
 
-# Existe-t-il déjà une version vers laquelle revenir ?
-deja_deploye=false
-kubectl -n "$NS" get deployment backend >/dev/null 2>&1 && deja_deploye=true
+# Révisions en service avant ce déploiement (vides la première fois)
+revision() {
+  kubectl -n "$NS" get deployment "$1" --ignore-not-found \
+    -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}'
+}
+REV_BACKEND=$(revision backend)
+REV_FRONTEND=$(revision frontend)
 
 echo "== Application =="
 kubectl kustomize k8s/app \
@@ -28,10 +32,10 @@ if ! { kubectl -n "$NS" rollout status deployment/mysql    --timeout=1200s \
   kubectl -n "$NS" get pods -o wide
   kubectl -n "$NS" get events --sort-by=.lastTimestamp | tail -20
   kubectl -n "$NS" logs deployment/backend --tail=40 || true
-  if [ "$deja_deploye" = true ]; then
-    echo "Retour à la version précédente"
-    kubectl -n "$NS" rollout undo deployment/backend
-    kubectl -n "$NS" rollout undo deployment/frontend
+  if [ -n "$REV_BACKEND" ] && [ -n "$REV_FRONTEND" ]; then
+    echo "Retour aux révisions précédentes (Back-End $REV_BACKEND, Front-End $REV_FRONTEND)"
+    kubectl -n "$NS" rollout undo deployment/backend  --to-revision="$REV_BACKEND"
+    kubectl -n "$NS" rollout undo deployment/frontend --to-revision="$REV_FRONTEND"
   fi
   exit 1
 fi
