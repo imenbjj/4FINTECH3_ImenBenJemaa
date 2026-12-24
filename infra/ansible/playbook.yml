@@ -66,14 +66,14 @@
     - name: Binaire kubectl
       get_url:
         url: "https://dl.k8s.io/release/{{ kubernetes_version }}/bin/linux/amd64/kubectl"
-        checksum: "sha256:https://dl.k8s.io/release/{{ kubernetes_version }}/bin/linux/amd64/kubectl.sha256"
+        checksum: "sha256:{{ lookup('url', 'https://dl.k8s.io/release/' + kubernetes_version + '/bin/linux/amd64/kubectl.sha256') | trim }}"
         dest: /usr/local/bin/kubectl
         mode: "0755"
 
     - name: Binaire Minikube
       get_url:
         url: "https://github.com/kubernetes/minikube/releases/download/{{ minikube_version }}/minikube-linux-amd64"
-        checksum: "sha256:https://github.com/kubernetes/minikube/releases/download/{{ minikube_version }}/minikube-linux-amd64.sha256"
+        checksum: "sha256:{{ lookup('url', 'https://github.com/kubernetes/minikube/releases/download/' + minikube_version + '/minikube-linux-amd64.sha256') | trim }}"
         dest: /usr/local/bin/minikube
         mode: "0755"
 
