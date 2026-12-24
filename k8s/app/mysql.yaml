@@ -1,0 +1,93 @@
+# Demande de stockage : la StorageClass par défaut de Minikube crée le PV associé.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  labels: {app: mysql}
+spec:
+  replicas: 1
+  # Recreate : deux serveurs MySQL ne doivent jamais écrire sur le même volume
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: mysql}
+  template:
+    metadata:
+      labels: {app: mysql}
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          # Réglages mémoire adaptés à une petite VM de formation
+          args: ["--performance-schema=OFF", "--innodb-buffer-pool-size=64M"]
+          ports:
+            - {name: mysql, containerPort: 3306}
+          env:
+            - name: MYSQL_DATABASE
+              valueFrom: {configMapKeyRef: {name: app-config, key: DB_NAME}}
+            - name: MYSQL_USER
+              valueFrom: {secretKeyRef: {name: mysql-secret, key: username}}
+            - name: MYSQL_PASSWORD
+              valueFrom: {secretKeyRef: {name: mysql-secret, key: password}}
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: mysql-secret, key: root-password}}
+          # Tant que l'initialisation dure, les autres sondes sont suspendues
+          startupProbe:
+            exec: &ping
+              command: [sh, -c, 'mysqladmin ping -h 127.0.0.1 -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --silent']
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec: *ping
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: mysql}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 640Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/mysql}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: mysql-pvc}
+---
+# ClusterIP : la base n'est joignable que depuis l'intérieur du cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  type: ClusterIP
+  selector: {app: mysql}
+  ports:
+    - {name: mysql, port: 3306, targetPort: mysql}
+---
+# Seuls les Pods du Back-End peuvent ouvrir une connexion vers MySQL.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mysql-backend-only
+spec:
+  podSelector:
+    matchLabels: {app: mysql}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: backend}
+      ports:
+        - {protocol: TCP, port: 3306}

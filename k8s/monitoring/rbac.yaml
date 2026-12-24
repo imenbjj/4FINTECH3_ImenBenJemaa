@@ -1,0 +1,25 @@
+# Prometheus interroge l'API Kubernetes pour découvrir ses cibles (lecture seule).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus-discovery
+rules:
+  - apiGroups: [""]
+    resources: [nodes, pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [nodes/metrics]    # CPU / mémoire des conteneurs (cAdvisor)
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus-discovery
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: prometheus-discovery}
+subjects:
+  - {kind: ServiceAccount, name: prometheus, namespace: monitoring}

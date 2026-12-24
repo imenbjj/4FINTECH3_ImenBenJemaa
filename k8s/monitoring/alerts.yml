@@ -1,0 +1,31 @@
+groups:
+  - name: gestion-projets
+    rules:
+      - alert: BackendIndisponible
+        expr: absent(up{app="backend"} == 1)
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: Aucun Pod Back-End ne répond à Prometheus depuis 1 minute
+      - alert: TauxErreur5xxEleve
+        expr: |
+          sum(rate(http_server_requests_seconds_count{app="backend",status=~"5.."}[5m]))
+            / sum(rate(http_server_requests_seconds_count{app="backend"}[5m])) > 0.05
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: Plus de 5 % des requêtes HTTP échouent (5xx)
+      - alert: MemoireJvmElevee
+        expr: |
+          sum by (pod) (jvm_memory_used_bytes{app="backend",area="heap"})
+            / sum by (pod) (jvm_memory_max_bytes{app="backend",area="heap"} > 0) > 0.9
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Tas JVM rempli à plus de 90 % sur {{ $labels.pod }}"
+      - alert: ConnexionsMysqlEnAttente
+        expr: sum(hikaricp_connections_pending{app="backend"}) > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Des requêtes attendent une connexion à MySQL

@@ -1,0 +1,152 @@
+# Installe et configure toute la plateforme DevOps sur la VM Ubuntu 22.04.
+# Idempotent : le relancer ne modifie que ce qui a changé.
+#   ansible-playbook -i localhost, -c local playbook.yml \
+#     -e repo_url=https://github.com/<compte>/<depot>.git
+- name: Plateforme DevOps (Jenkins, SonarQube, Docker, Minikube)
+  hosts: all
+  become: true
+  vars:
+    repo_url: https://github.com/VOTRE_COMPTE/VOTRE_DEPOT.git
+    repo_branch: main
+    vm_user: vagrant
+    kubernetes_version: v1.38.0
+    minikube_version: v1.39.0
+    minikube_memory: 3072
+    minikube_cpus: 2
+    plugin_manager_version: 2.17.0
+    jenkins_plugins: [workflow-aggregator, pipeline-stage-view, git, github, junit, credentials-binding, plain-credentials, mailer]
+
+  handlers:
+    - name: Redemarrer Jenkins
+      service: {name: jenkins, state: restarted}
+
+  tasks:
+    # --- Outils ---------------------------------------------------------------
+    - name: Cle du depot Jenkins
+      get_url:
+        url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+        dest: /etc/apt/keyrings/jenkins-keyring.asc
+        mode: "0644"
+
+    - name: Depot Jenkins
+      copy:
+        content: "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/\n"
+        dest: /etc/apt/sources.list.d/jenkins.list
+
+    - name: Paquets (Java, Maven, Git, Docker, Jenkins)
+      apt:
+        name: [openjdk-21-jdk, maven, git, curl, docker.io, docker-buildx, docker-compose-v2, jenkins]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Docker utilisable par la VM et par Jenkins
+      user: {name: "{{ item }}", groups: docker, append: true}
+      loop: ["{{ vm_user }}", jenkins]
+      notify: Redemarrer Jenkins
+
+    - name: Services actifs
+      service: {name: "{{ item }}", state: started, enabled: true}
+      loop: [docker, jenkins]
+
+    # --- SonarQube ------------------------------------------------------------
+    - name: Parametre noyau exige par SonarQube (Elasticsearch)
+      sysctl: {name: vm.max_map_count, value: "524288", sysctl_file: /etc/sysctl.d/99-sonarqube.conf}
+
+    - name: Conteneur SonarQube
+      shell: |
+        docker inspect sonarqube >/dev/null 2>&1 && exit 0
+        docker run -d --name sonarqube --restart unless-stopped -p 9000:9000 \
+          -v sonarqube-data:/opt/sonarqube/data sonarqube:community
+        echo CREATED
+      register: sonar
+      changed_when: "'CREATED' in sonar.stdout"
+
+    # --- Kubernetes -----------------------------------------------------------
+    - name: Binaire kubectl
+      get_url:
+        url: "https://dl.k8s.io/release/{{ kubernetes_version }}/bin/linux/amd64/kubectl"
+        checksum: "sha256:https://dl.k8s.io/release/{{ kubernetes_version }}/bin/linux/amd64/kubectl.sha256"
+        dest: /usr/local/bin/kubectl
+        mode: "0755"
+
+    - name: Binaire Minikube
+      get_url:
+        url: "https://github.com/kubernetes/minikube/releases/download/{{ minikube_version }}/minikube-linux-amd64"
+        checksum: "sha256:https://github.com/kubernetes/minikube/releases/download/{{ minikube_version }}/minikube-linux-amd64.sha256"
+        dest: /usr/local/bin/minikube
+        mode: "0755"
+
+    # --ports publie les NodePorts sur la VM : l'application est alors accessible
+    # depuis le navigateur de l'hôte via http://192.168.33.10:<port>
+    - name: Cluster Minikube
+      shell: |
+        minikube status >/dev/null 2>&1 && exit 0
+        sg docker -c "minikube start --driver=docker --container-runtime=containerd \
+          --cpus={{ minikube_cpus }} --memory={{ minikube_memory }} \
+          --addons=metrics-server \
+          --ports=30080:30080,30081:30081,30090:30090,30030:30030"
+        echo STARTED
+      args: {executable: /bin/bash}
+      become_user: "{{ vm_user }}"
+      environment: {HOME: "/home/{{ vm_user }}"}
+      register: cluster
+      changed_when: "'STARTED' in cluster.stdout"
+
+    - name: Demarrage automatique du noeud Minikube
+      command: docker update --restart unless-stopped minikube
+      changed_when: false
+
+    - name: Lecture du kubeconfig (certificats inclus)
+      command: kubectl config view --raw --flatten --minify
+      become_user: "{{ vm_user }}"
+      environment: {HOME: "/home/{{ vm_user }}"}
+      register: kubeconfig
+      changed_when: false
+      no_log: true
+
+    - name: Dossier kube de Jenkins
+      file: {path: /var/lib/jenkins/.kube, state: directory, owner: jenkins, group: jenkins, mode: "0700"}
+
+    - name: Acces de Jenkins au cluster
+      copy:
+        content: "{{ kubeconfig.stdout }}\n"
+        dest: /var/lib/jenkins/.kube/config
+        owner: jenkins
+        group: jenkins
+        mode: "0600"
+      no_log: true
+
+    # --- Jenkins --------------------------------------------------------------
+    - name: Gestionnaire de plugins Jenkins
+      get_url:
+        url: "https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/{{ plugin_manager_version }}/jenkins-plugin-manager-{{ plugin_manager_version }}.jar"
+        dest: /opt/jenkins-plugin-manager.jar
+        mode: "0644"
+
+    - name: Plugins Jenkins
+      shell: |
+        manquants=""
+        for p in {{ jenkins_plugins | join(' ') }}; do
+          ls /var/lib/jenkins/plugins/$p.[hj]pi >/dev/null 2>&1 || manquants="$manquants $p"
+        done
+        [ -z "$manquants" ] && exit 0
+        java -jar /opt/jenkins-plugin-manager.jar --war /usr/share/java/jenkins.war \
+          --plugin-download-directory /var/lib/jenkins/plugins --plugins $manquants
+        chown -R jenkins:jenkins /var/lib/jenkins/plugins
+        echo INSTALLED
+      register: plugins
+      changed_when: "'INSTALLED' in plugins.stdout"
+      notify: Redemarrer Jenkins
+
+    - name: Dossier des scripts d'initialisation Jenkins
+      file: {path: /var/lib/jenkins/init.groovy.d, state: directory, owner: jenkins, group: jenkins, mode: "0755"}
+
+    - name: Creation du job pipeline au demarrage de Jenkins
+      template:
+        src: files/gestion-projets-job.groovy.j2
+        dest: /var/lib/jenkins/init.groovy.d/gestion-projets-job.groovy
+        owner: jenkins
+        group: jenkins
+        mode: "0644"
+      notify: Redemarrer Jenkins

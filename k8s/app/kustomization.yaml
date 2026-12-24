@@ -1,0 +1,10 @@
+# Kustomize (intégré à kubectl) : "kubectl kustomize k8s/app" assemble ces fichiers.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gestion-projets
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - mysql.yaml
+  - backend.yaml
+  - frontend.yaml

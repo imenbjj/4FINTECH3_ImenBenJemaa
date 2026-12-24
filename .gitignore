@@ -1,0 +1,7 @@
+# Secrets et configuration locale : ne jamais les versionner
+.env
+kubeconfig*
+# Vagrant
+.vagrant/
+# Rapports générés par la pipeline
+reports/

@@ -1,0 +1,11 @@
+# Configuration NON sensible. Les mots de passe sont dans le Secret "mysql-secret",
+# créé dans le cluster par scripts/create-secrets.sh (jamais versionné).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  DB_HOST: mysql          # nom du Service MySQL, résolu par le DNS du cluster
+  DB_PORT: "3306"
+  DB_NAME: test_db
+  SHOW_SQL: "false"

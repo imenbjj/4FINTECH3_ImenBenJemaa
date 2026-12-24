@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - node-exporter.yaml
+  - monitoring.yaml
+# Chaque ConfigMap reçoit un suffixe calculé sur son contenu : modifier un fichier
+# change son nom, donc le Deployment, et le Pod redémarre avec la nouvelle config.
+configMapGenerator:
+  - name: prometheus-config
+    files: [prometheus.yml, alerts.yml]
+  - name: grafana-provisioning
+    files: [datasource.yml, dashboards.yml]
+  - name: grafana-dashboards
+    files: [dashboards/gestion-projets.json]

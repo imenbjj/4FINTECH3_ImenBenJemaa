@@ -70,14 +70,14 @@ Le backend se connecte à une base de données **MySQL**.
 Les paramètres de connexion se trouvent dans `backend/src/main/resources/application.properties` :
 
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/test_db?createDatabaseIfNotExist=true
-spring.datasource.username=root
-spring.datasource.password=root
+spring.datasource.url=jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:test_db}?createDatabaseIfNotExist=true...
+spring.datasource.username=${DB_USER:root}
+spring.datasource.password=${DB_PASSWORD:root}
 spring.jpa.hibernate.ddl-auto=update
 ```
 
 > La base de données `test_db` est créée automatiquement au premier démarrage.  
-> Modifier `username` et `password` selon votre configuration MySQL locale.
+> Les valeurs après `:` servent en local ; Docker et Kubernetes les remplacent par des variables d'environnement.
 
 ---
 
@@ -119,7 +119,7 @@ L'application s'ouvre automatiquement sur **http://localhost:4200**
 ### Entreprise — `/entreprise`
 | Méthode | URL | Description |
 |---|---|---|
-| GET | `/entreprise/all` | Lister toutes les entreprises |
+| GET | `/entreprise/all` ou `/entreprises` | Lister toutes les entreprises |
 | GET | `/entreprise/get/{id}` | Obtenir une entreprise par ID |
 | POST | `/entreprise/add` | Ajouter une entreprise |
 | PUT | `/entreprise/update` | Modifier une entreprise |
@@ -157,52 +157,43 @@ L'application s'ouvre automatiquement sur **http://localhost:4200**
 
 ---
 
-## 🔧 Intégration Jenkins (CI/CD)
-
-Ce projet est conçu pour être intégré dans un pipeline Jenkins. Un `Jenkinsfile` peut être ajouté à la racine du dépôt pour automatiser les étapes suivantes :
+## 🔧 Chaîne DevOps
 
 ```
-Checkout SCM → Build Backend (mvn) → Tests → Build Frontend (npm) → Archive Artifacts
+GitHub ─► Jenkins ─► Maven (build, tests, JaCoCo) ─► SonarQube (Quality Gate)
+                 └─► Docker (images + scan Trivy) ─► Docker Hub ─► Kubernetes (Minikube)
+                                                                      ├─ gestion-projets : Angular/Nginx ─► Spring Boot ─► MySQL
+                                                                      └─ monitoring      : Prometheus + Grafana
 ```
 
-Exemple de pipeline :
+| Fichier | Rôle |
+|---|---|
+| `Jenkinsfile` | Pipeline CI/CD complet |
+| `backend/Dockerfile`, `frontend/Dockerfile` | Images de l'application |
+| `docker-compose.yml` | Application complète en local, sans Kubernetes |
+| `k8s/app` | MySQL, Back-End, Front-End (Deployments, Services, PVC, HPA...) |
+| `k8s/monitoring` | Prometheus, alertes, Grafana et son dashboard |
+| `scripts/` | Secrets, déploiement avec retour arrière, test fonctionnel, données de démo |
+| `infra/` | VM (Vagrant) et installation des outils (Ansible) |
+| `docs/GUIDE.md` | Mise en route, démonstration et explication des choix |
 
-```groovy
-pipeline {
-    agent any
-    stages {
-        stage('Checkout') {
-            steps { checkout scm }
-        }
-        stage('Build Backend') {
-            steps {
-                dir('backend') {
-                    sh 'mvn clean package -DskipTests'
-                }
-            }
-        }
-        stage('Test Backend') {
-            steps {
-                dir('backend') {
-                    sh 'mvn test'
-                }
-            }
-        }
-        stage('Build Frontend') {
-            steps {
-                dir('frontend') {
-                    sh 'npm install'
-                    sh 'npm run build'
-                }
-            }
-        }
-        stage('Archive') {
-            steps {
-                archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
-            }
-        }
-    }
-}
+### Accès (VM `192.168.33.10`)
+
+| Service | URL |
+|---|---|
+| Application (Front-End) | http://192.168.33.10:30080 |
+| API (Back-End) | http://192.168.33.10:30081/entreprises |
+| Jenkins | http://192.168.33.10:8080 |
+| SonarQube | http://192.168.33.10:9000 |
+| Prometheus | http://192.168.33.10:30090 |
+| Grafana | http://192.168.33.10:30030 |
+
+### Démarrage rapide avec Docker Compose
+
+```bash
+cp .env.example .env                 # puis choisir les mots de passe
+(cd backend && mvn clean package)
+docker compose up -d --build         # http://<hôte>:4200
 ```
 
 ---
@@ -220,7 +211,11 @@ pipeline {
 | Build backend | Apache Maven |
 | Build frontend | npm / Angular CLI |
 | CI/CD | Jenkins |
-| Conteneurisation | Docker *(à venir)* |
+| Qualité | SonarQube, JaCoCo, Trivy |
+| Conteneurisation | Docker, Docker Compose |
+| Orchestration | Kubernetes (Minikube) |
+| Supervision | Prometheus, Grafana |
+| Infrastructure as Code | Vagrant, Ansible |
 
 ---
 

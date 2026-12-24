@@ -1,0 +1,21 @@
+# VM Ubuntu du projet. "vagrant up" crée la machine puis Ansible installe tout.
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  config.vm.hostname = "devops"
+  config.vm.network "private_network", ip: "192.168.33.10"
+
+  config.vm.provider "virtualbox" do |vb|
+    # Jenkins + SonarQube + Kubernetes : 8 Go conseillés
+    vb.memory = 8192
+    vb.cpus = 4
+  end
+
+  config.vm.provision "ansible_local" do |ansible|
+    ansible.playbook = "ansible/playbook.yml"
+    ansible.extra_vars = {
+      # Adresse du dépôt contenant le Jenkinsfile
+      repo_url: ENV.fetch("REPO_URL", "https://github.com/VOTRE_COMPTE/VOTRE_DEPOT.git"),
+      repo_branch: ENV.fetch("REPO_BRANCH", "main")
+    }
+  end
+end

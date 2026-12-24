@@ -1,0 +1,17 @@
+// Exécuté par Jenkins à son démarrage : crée le job "gestion-projets" (Pipeline from SCM).
+import hudson.plugins.git.BranchSpec
+import hudson.plugins.git.GitSCM
+import hudson.plugins.git.UserRemoteConfig
+import jenkins.model.Jenkins
+import org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition
+import org.jenkinsci.plugins.workflow.job.WorkflowJob
+
+def jenkins = Jenkins.get()
+def job = jenkins.getItem('gestion-projets') ?: jenkins.createProject(WorkflowJob, 'gestion-projets')
+def scm = new GitSCM([new UserRemoteConfig('{{ repo_url }}', null, null, null)],
+        [new BranchSpec('*/{{ repo_branch }}')], null, null, [])
+def definition = new CpsScmFlowDefinition(scm, 'Jenkinsfile')
+definition.lightweight = true
+job.definition = definition
+job.description = 'CI/CD de l\'application Gestion de Projets (Jenkinsfile du dépôt)'
+job.save()
