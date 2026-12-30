@@ -87,7 +87,7 @@ pipeline {
                 // Passer --exit-code 1 et retirer catchError pour en faire une barrière.
                 catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
                     sh '''
-                        mkdir -p reports
+                        rm -rf reports && mkdir reports   # sans les rapports du build précédent
                         scan() {  # scan <image> <options...>
                             image=$1; shift
                             docker run --rm \
