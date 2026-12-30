@@ -2,6 +2,7 @@
 import hudson.plugins.git.BranchSpec
 import hudson.plugins.git.GitSCM
 import hudson.plugins.git.UserRemoteConfig
+import hudson.plugins.git.util.BuildData
 import jenkins.model.Jenkins
 import org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition
 import org.jenkinsci.plugins.workflow.job.WorkflowJob
@@ -16,7 +17,9 @@ job.definition = definition
 job.description = 'CI/CD de l\'application Gestion de Projets (Jenkinsfile du dépôt)'
 job.save()
 
-// Premier build automatique : il enregistre aussi les déclencheurs du Jenkinsfile.
-if (job.lastBuild == null) {
+// Build automatique au premier lancement, ou si le dépôt a changé : Jenkins surveille
+// l'adresse utilisée par le dernier build, pas celle de la configuration.
+def dernierDepot = job.lastBuild?.getAction(BuildData)?.remoteUrls
+if (dernierDepot == null || !dernierDepot.contains('{{ repo_url }}')) {
     job.scheduleBuild2(0)
 }
