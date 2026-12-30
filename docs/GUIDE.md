@@ -31,7 +31,7 @@ Sur une machine neuve :
 
 ```bash
 cd infra
-REPO_URL=https://github.com/<compte>/<depot>.git vagrant up
+REPO_URL=https://github.com/imenbjj/4FINTECH3_ImenBenJemaa.git vagrant up
 ```
 
 Sur une VM Ubuntu 22.04 déjà existante :
@@ -39,7 +39,7 @@ Sur une VM Ubuntu 22.04 déjà existante :
 ```bash
 sudo apt install -y ansible
 cd infra/ansible
-ansible-playbook -i localhost, -c local playbook.yml -e repo_url=https://github.com/<compte>/<depot>.git
+ansible-playbook -i localhost, -c local playbook.yml -e repo_url=https://github.com/imenbjj/4FINTECH3_ImenBenJemaa.git
 ```
 
 Le playbook crée le job Jenkins `gestion-projets`.

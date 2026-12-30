@@ -1,12 +1,12 @@
 # Installe et configure toute la plateforme DevOps sur la VM Ubuntu 22.04.
 # Idempotent : le relancer ne modifie que ce qui a changé.
 #   ansible-playbook -i localhost, -c local playbook.yml \
-#     -e repo_url=https://github.com/<compte>/<depot>.git
+#     -e repo_url=https://github.com/imenbjj/4FINTECH3_ImenBenJemaa.git
 - name: Plateforme DevOps (Jenkins, SonarQube, Docker, Minikube)
   hosts: all
   become: true
   vars:
-    repo_url: https://github.com/VOTRE_COMPTE/VOTRE_DEPOT.git
+    repo_url: https://github.com/imenbjj/4FINTECH3_ImenBenJemaa.git
     repo_branch: main
     vm_user: vagrant
     kubernetes_version: v1.38.0
