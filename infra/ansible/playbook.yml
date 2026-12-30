@@ -93,9 +93,34 @@
       register: cluster
       changed_when: "'STARTED' in cluster.stdout"
 
-    - name: Demarrage automatique du noeud Minikube
-      command: docker update --restart unless-stopped minikube
-      changed_when: false
+    # Relancer le conteneur ne suffit pas : c'est "minikube start" qui redemarre
+    # kubelet et le plan de controle apres un redemarrage de la VM.
+    - name: Service systemd du cluster Minikube
+      copy:
+        dest: /etc/systemd/system/minikube.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Cluster Kubernetes Minikube
+          Requires=docker.service
+          After=docker.service network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          User={{ vm_user }}
+          Environment=HOME=/home/{{ vm_user }}
+          ExecStart=/usr/local/bin/minikube start
+          Restart=on-failure
+          RestartSec=20
+          TimeoutStartSec=900
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Demarrage du cluster avec la VM
+      systemd: {name: minikube, enabled: true, daemon_reload: true}
 
     - name: Lecture du kubeconfig (certificats inclus)
       command: kubectl config view --raw --flatten --minify

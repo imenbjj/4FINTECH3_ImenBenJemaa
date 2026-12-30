@@ -22,7 +22,7 @@ En haut du `Jenkinsfile` :
 | Variable | Valeur |
 |---|---|
 | `DOCKERHUB_USER` | Compte Docker Hub. Vide : les images vont directement dans Minikube, sans push |
-| `IMAGE_NAME` | `nomprenom-classe-gestionprojets`, en minuscules (règle de Docker) |
+| `IMAGE_NAME` | `benjemaaimen-4fintech3-gestionprojets` : nomprenom-classe-nomProjet, en minuscules (règle de Docker) |
 | `NOTIFY_EMAIL` | Adresse prévenue en cas d'échec. Vide : aucun e-mail |
 
 ### Installer la plateforme
@@ -217,7 +217,28 @@ kubectl -n monitoring get secret grafana-secret -o jsonpath='{.data.admin-passwo
 
 ## 6. Scénario de démonstration
 
-À exécuter dans la VM.
+### Avant le passage (15 minutes avant)
+
+1. `vagrant up`, puis attendre que toutes les pages ci-dessous répondent. Tout redémarre seul.
+2. Ouvrir ces onglets et se connecter à l'avance : Jenkins (`:8080/job/gestion-projets`), SonarQube (`:9000`),
+   l'application (`:30080`), `:30081/entreprises`, Grafana (`:30030`). Adresse : `http://192.168.33.10`.
+3. Ouvrir un terminal dans la VM (`vagrant ssh`).
+4. Ne pas lancer de build pendant le passage : il dure plus de 3 minutes. Montrer le dernier build réussi.
+
+### Version en 5 minutes
+
+| Temps | Montrer | Dire |
+|---|---|---|
+| 0:00 - 1:30 | Jenkins, vue des étapes du dernier build | Un commit déclenche tout : Maven compile et teste, SonarQube valide, Docker construit, Kubernetes déploie, un test final vérifie la chaîne |
+| 1:30 - 2:00 | SonarQube, Quality Gate | Vert ; les 8 alertes viennent des entités JPA reçues par les contrôleurs, la solution serait des DTO |
+| 2:00 - 3:00 | `kubectl -n gestion-projets get pods,svc,endpointslices` | 3 composants Running et Ready ; chaque Service trouve ses Pods par le label `app` ; MySQL n'est pas exposé |
+| 3:00 - 4:00 | `:30080` : ajouter une entreprise, puis `:30081/entreprises` | La donnée est passée par Angular, Nginx, Spring Boot et MySQL |
+| 4:00 - 4:30 | Grafana | Prometheus lit `/actuator/prometheus` toutes les 15 s, Grafana affiche |
+| 4:30 - 5:00 | Un bonus au choix | Autoscaler, NetworkPolicy, Trivy ou Ansible : à quoi il sert et comment il marche |
+
+### Version complète
+
+À exécuter dans la VM, depuis le dossier du dépôt cloné.
 
 ```bash
 # 1. Tout tourne : Pods Running et Ready
@@ -353,6 +374,9 @@ kubectl -n gestion-projets get hpa,pods -w
 ---
 
 ## 10. Dépannage
+
+**Après un redémarrage de la VM, l'application ne répond pas.** Le service systemd `minikube` relance le cluster ;
+compter quelques minutes. Vérifier avec `systemctl status minikube`, et au besoin `minikube start`.
 
 | Symptôme | Vérifier |
 |---|---|
