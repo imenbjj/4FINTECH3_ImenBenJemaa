@@ -83,20 +83,32 @@ pipeline {
 
         stage('Scan de sécurité Trivy') {
             steps {
-                sh '''
-                    mkdir -p reports
-                    for image in $BACKEND_IMAGE $FRONTEND_IMAGE; do
-                        nom=$(basename "${image%%:*}")
-                        docker run --rm \
-                            -v /var/run/docker.sock:/var/run/docker.sock \
-                            -v trivy-cache:/root/.cache/trivy \
-                            $TRIVY_IMAGE image --quiet --scanners vuln --ignore-unfixed \
-                            --severity HIGH,CRITICAL --timeout 15m "$image" > "reports/trivy-$nom.txt"
-                        cat "reports/trivy-$nom.txt"
-                    done
-                '''
-                // Informatif : passer --exit-code 1 pour bloquer le pipeline
-                archiveArtifacts artifacts: 'reports/trivy-*.txt'
+                // Informatif : un problème de scan met l'étape en jaune sans bloquer la livraison.
+                // Passer --exit-code 1 et retirer catchError pour en faire une barrière.
+                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                    sh '''
+                        mkdir -p reports
+                        scan() {  # scan <image> <options...>
+                            image=$1; shift
+                            docker run --rm \
+                                -v /var/run/docker.sock:/var/run/docker.sock \
+                                -v trivy-cache:/root/.cache/trivy \
+                                $TRIVY_IMAGE image --quiet --scanners vuln --ignore-unfixed \
+                                --severity HIGH,CRITICAL "$@" "$image"
+                        }
+                        for image in $BACKEND_IMAGE $FRONTEND_IMAGE; do
+                            nom=$(basename "${image%%:*}")
+                            rapport="reports/trivy-$nom.txt"
+                            # 1. liste des failles à jour ; 2. sans réseau : liste en cache ;
+                            # 3. premier lancement : télécharge aussi l'index Java (volumineux)
+                            scan "$image" --timeout 5m --skip-java-db-update > "$rapport" \
+                                || scan "$image" --timeout 5m --skip-db-update --skip-java-db-update > "$rapport" \
+                                || scan "$image" --timeout 30m > "$rapport"
+                            cat "$rapport"
+                        done
+                    '''
+                }
+                archiveArtifacts artifacts: 'reports/trivy-*.txt', allowEmptyArchive: true
             }
         }
 

@@ -219,7 +219,7 @@ kubectl -n monitoring get secret grafana-secret -o jsonpath='{.data.admin-passwo
 
 ### Avant le passage (15 minutes avant)
 
-1. `vagrant up`, puis attendre que toutes les pages ci-dessous répondent. Tout redémarre seul.
+1. `vagrant up`, puis attendre **environ 7 minutes** : tout redémarre seul. Mieux : laisser la VM allumée avant la séance.
 2. Ouvrir ces onglets et se connecter à l'avance : Jenkins (`:8080/job/gestion-projets`), SonarQube (`:9000`),
    l'application (`:30080`), `:30081/entreprises`, Grafana (`:30030`). Adresse : `http://192.168.33.10`.
 3. Ouvrir un terminal dans la VM (`vagrant ssh`).
@@ -365,7 +365,8 @@ kubectl -n gestion-projets get hpa,pods -w
   même quand Kubernetes est arrêté.
 - Les alertes sont visibles dans Prometheus, mais non envoyées : il faudrait ajouter Alertmanager.
 - L'historique Prometheus est perdu si le Pod est recréé (`emptyDir`).
-- Trivy informe sans bloquer. Ajouter `--exit-code 1` pour en faire une barrière.
+- Trivy informe sans bloquer : si le scan échoue (réseau coupé), l'étape passe en jaune et la livraison continue.
+  Pour en faire une barrière : ajouter `--exit-code 1` et retirer `catchError`.
 - SonarQube signale 8 vulnérabilités `java:S4684` : les contrôleurs d'origine reçoivent directement les entités JPA.
   La correction serait d'introduire des DTO. Le Quality Gate reste vert, car il porte sur le nouveau code.
 - `ddl-auto=update` fait évoluer le schéma automatiquement ; en production, on utiliserait Flyway.
@@ -376,7 +377,7 @@ kubectl -n gestion-projets get hpa,pods -w
 ## 10. Dépannage
 
 **Après un redémarrage de la VM, l'application ne répond pas.** Le service systemd `minikube` relance le cluster ;
-compter quelques minutes. Vérifier avec `systemctl status minikube`, et au besoin `minikube start`.
+compter environ 7 minutes. Vérifier avec `systemctl status minikube`, et au besoin `minikube start`.
 
 | Symptôme | Vérifier |
 |---|---|
