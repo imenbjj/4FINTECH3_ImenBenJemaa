@@ -8,7 +8,7 @@ pipeline {
         // directement dans Minikube (mode hors ligne).
         DOCKERHUB_USER = ''
         // Convention de l'énoncé : nomprenom-classe-nomProjet (minuscules obligatoires)
-        IMAGE_NAME     = 'jaouaniyoussef-classe-gestionprojets'
+        IMAGE_NAME     = 'benjemaaimen-4fintech3-gestionprojets'
         // Adresse prévenue en cas d'échec. Vide = pas d'e-mail.
         NOTIFY_EMAIL   = ''
         // ---------------------------------------------------------------------
