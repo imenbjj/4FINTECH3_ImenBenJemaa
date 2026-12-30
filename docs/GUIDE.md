@@ -222,14 +222,15 @@ kubectl -n monitoring get secret grafana-secret -o jsonpath='{.data.admin-passwo
 1. `vagrant up`, puis attendre **environ 7 minutes** : tout redémarre seul. Mieux : laisser la VM allumée avant la séance.
 2. Ouvrir ces onglets et se connecter à l'avance : Jenkins (`:8080/job/gestion-projets`), SonarQube (`:9000`),
    l'application (`:30080`), `:30081/entreprises`, Grafana (`:30030`). Adresse : `http://192.168.33.10`.
+   Ouvrir aussi le dépôt GitHub et https://hub.docker.com/u/immmmen.
 3. Ouvrir un terminal dans la VM (`vagrant ssh`).
-4. Ne pas lancer de build pendant le passage : il dure plus de 3 minutes. Montrer le dernier build réussi.
+4. Ne pas lancer de build pendant le passage : il dure environ 6 minutes avec l'envoi sur Docker Hub. Montrer le dernier build réussi.
 
 ### Version en 5 minutes
 
 | Temps | Montrer | Dire |
 |---|---|---|
-| 0:00 - 1:30 | Jenkins, vue des étapes du dernier build | Un commit déclenche tout : Maven compile et teste, SonarQube valide, Docker construit, Kubernetes déploie, un test final vérifie la chaîne |
+| 0:00 - 1:30 | Jenkins, vue des étapes du dernier build | Un commit déclenche tout : Maven compile et teste, SonarQube valide, Docker construit, les images partent sur Docker Hub, Kubernetes déploie, un test final vérifie la chaîne |
 | 1:30 - 2:00 | SonarQube, Quality Gate | Vert ; les 8 alertes viennent des entités JPA reçues par les contrôleurs, la solution serait des DTO |
 | 2:00 - 3:00 | `kubectl -n gestion-projets get pods,svc,endpointslices` | 3 composants Running et Ready ; chaque Service trouve ses Pods par le label `app` ; MySQL n'est pas exposé |
 | 3:00 - 4:00 | `:30080` : ajouter une entreprise, puis `:30081/entreprises` | La donnée est passée par Angular, Nginx, Spring Boot et MySQL |
