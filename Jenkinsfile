@@ -6,7 +6,7 @@ pipeline {
         // --- À personnaliser -------------------------------------------------
         // Compte Docker Hub. Vide = pas de push : les images sont chargées
         // directement dans Minikube (mode hors ligne).
-        DOCKERHUB_USER = ''
+        DOCKERHUB_USER = 'immmmen'
         // Convention de l'énoncé : nomprenom-classe-nomProjet (minuscules obligatoires)
         IMAGE_NAME     = 'benjemaaimen-4fintech3-gestionprojets'
         // Adresse prévenue en cas d'échec. Vide = pas d'e-mail.
